@@ -11,8 +11,6 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     :root {
-      --tosca-dark: #0f766e;
-      --tosca-main: #14b8a6;
       --tosca-glow: rgba(20, 184, 166, 0.28);
     }
     body {
@@ -69,7 +67,7 @@
             Pemilihan Ketua RT 09
           </h1>
           <p class="text-[11px] sm:text-xs text-teal-700 font-medium">
-            Desa Wandanpuro • Anti-Duplikat Face ID
+            Desa Wandanpuro • Face ID & GPS Lokasi
           </p>
         </div>
       </div>
@@ -92,7 +90,7 @@
         </span>
       </h2>
       <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
-        Pilih kandidat favoritmu, verifikasi wajah sekali klik, dan pastikan tidak ada suara ganda di tabel <code class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-900 font-semibold">Sudah_pilih</code>.
+        Pilih kandidat favoritmu, verifikasi wajah &amp; lokasi GPS, lalu suara otomatis tercatat ke tabel <code class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-900 font-semibold">Sudah_pilih</code>.
       </p>
     </div>
 
@@ -109,11 +107,11 @@
       <div id="candidatesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
     </section>
 
-    <!-- Step 2: Identitas & Face Check -->
+    <!-- Step 2: Identitas, Face Check & GPS -->
     <section class="glass-card rounded-[2rem] p-6 sm:p-8 shadow-xl shadow-teal-900/5">
       <h3 class="font-display text-lg font-bold text-slate-900 mb-6 flex items-center gap-2.5">
         <span class="w-7 h-7 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 text-white text-xs font-bold flex items-center justify-center shadow">2</span>
-        Identitas & Verifikasi Wajah
+        Identitas, Verifikasi Wajah &amp; Lokasi GPS
       </h3>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
@@ -145,11 +143,11 @@
             </button>
             <button id="btnVerifyAndVote" type="button" disabled
               class="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-500 hover:from-teal-500 hover:to-emerald-400 disabled:from-slate-300 disabled:to-slate-300 disabled:cursor-not-allowed text-white font-bold text-sm transition shadow-lg shadow-teal-600/25">
-              ✨ Cek Wajah & Kirim
+              ✨ Cek Wajah, GPS &amp; Kirim
             </button>
           </div>
           <p class="text-xs text-slate-500">
-            Tips: pencahayaan merata, lepas masker/kacamata gelap, dan hadapkan wajah lurus ke kamera.
+            Tips: izinkan akses kamera &amp; lokasi (GPS) di browser, pencahayaan merata, dan hadapkan wajah lurus ke kamera.
           </p>
         </div>
 
@@ -181,11 +179,12 @@
     </section>
 
     <footer class="text-center text-xs text-teal-900/70 font-medium mt-10 pb-6">
-      Panitia Pemilihan Ketua RT 09 Desa Wandanpuro • Terhubung ke Google Sheets (<code>Sudah_pilih</code> & <code>Rekap_Suara</code>)
+      Panitia Pemilihan Ketua RT 09 Desa Wandanpuro • Terhubung ke Google Sheets (<code>Sudah_pilih</code> &amp; <code>Rekap_Suara</code>)
     </footer>
   </main>
 
   <script>
+    // Ganti dengan URL Web App (/exec) dari Google Apps Script Anda
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwSlwHCPUUL8bfyJhrEo8g7BMlnnPP53LQeE9M0z_Q3zdbkueBpV43VI9Ildk7qKqk2wQ/exec";
 
     const CANDIDATES = [
@@ -238,7 +237,7 @@
           class="candidate-card text-left glass-card rounded-[1.75rem] p-6 border-2 border-teal-500/15 focus:outline-none">
           <div class="flex items-start justify-between gap-3 mb-4">
             <div class="flex items-center gap-3.5">
-              <div class="w-13 h-13 w-14 h-14 rounded-2xl bg-gradient-to-br ${c.gradient} text-white font-display font-bold text-xl flex items-center justify-center shadow-lg shadow-teal-500/25">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${c.gradient} text-white font-display font-bold text-xl flex items-center justify-center shadow-lg shadow-teal-500/25">
                 ${c.num}
               </div>
               <div>
@@ -324,6 +323,27 @@
       return canvas.toDataURL("image/jpeg", 0.5);
     }
 
+    function getGeoLocation() {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          return resolve({ latitude: "", longitude: "", error: "GPS tidak didukung browser" });
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            error: null
+          }),
+          (err) => resolve({
+            latitude: "",
+            longitude: "",
+            error: err.message || "Izin lokasi ditolak"
+          }),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      });
+    }
+
     btnVerifyAndVote.addEventListener("click", async () => {
       const nama = document.getElementById("namaPemilih").value.trim();
       if (!selectedCandidate) return showAlert("Pilih salah satu kandidat dulu ya!", "error");
@@ -332,7 +352,7 @@
 
       btnVerifyAndVote.disabled = true;
       btnVerifyAndVote.textContent = "Memindai...";
-      showAlert("Mencocokkan wajah dengan database <code>Sudah_pilih</code>...", "info");
+      showAlert("Mencocokkan wajah dengan database <code>Sudah_pilih</code> &amp; mengambil GPS...", "info");
 
       try {
         const detection = await faceapi
@@ -342,7 +362,7 @@
 
         if (!detection) {
           btnVerifyAndVote.disabled = false;
-          btnVerifyAndVote.textContent = "✨ Cek Wajah & Kirim";
+          btnVerifyAndVote.textContent = "✨ Cek Wajah, GPS & Kirim";
           return showAlert("Wajah belum terbaca. Coba hadapkan wajah ke kamera dengan cahaya lebih terang.", "error");
         }
 
@@ -352,7 +372,7 @@
           if (voter.descriptor && voter.descriptor.length === currentDescriptor.length) {
             if (euclideanDistance(currentDescriptor, voter.descriptor) < FACE_MATCH_THRESHOLD) {
               btnVerifyAndVote.disabled = false;
-              btnVerifyAndVote.textContent = "✨ Cek Wajah & Kirim";
+              btnVerifyAndVote.textContent = "✨ Cek Wajah, GPS & Kirim";
               return showAlert(
                 `⛔ <strong>Duplikat Terdeteksi!</strong> Wajah ini sudah tercatat memilih atas nama <strong>${voter.nama}</strong>. Suara ganda otomatis ditolak.`,
                 "error"
@@ -361,33 +381,25 @@
           }
         }
 
+        const geo = await getGeoLocation();
+        if (geo.error) {
+          btnVerifyAndVote.disabled = false;
+          btnVerifyAndVote.textContent = "✨ Cek Wajah, GPS & Kirim";
+          return showAlert(
+            `📍 <strong>Lokasi GPS Diperlukan!</strong> Aktifkan izin lokasi agar titik koordinat tersimpan (${geo.error}).`,
+            "error"
+          );
+        }
+
         const payload = {
           nama,
           pilihan: selectedCandidate.code,
           foto: captureCompressedPhoto(),
           descriptor: currentDescriptor,
-          status: "Terverifikasi & Sudah Memilih"
+          status: "Terverifikasi & Sudah Memilih",
+          latitude: geo.latitude,
+          longitude: geo.longitude
         };
-		
-		const geo = await getGeoLocation();
-		if (geo.error) {
-		  btnVerifyAndVote.disabled = false;
-		  btnVerifyAndVote.textContent = "✨ Cek Wajah & Kirim";
-		  return showAlert(
-			`📍 <strong>Lokasi GPS Diperlukan!</strong> Aktifkan izin lokasi agar titik koordinat tersimpan (${geo.error}).`,
-			"error"
-		  );
-		}
-
-		const payload = {
-		  nama,
-		  pilihan: selectedCandidate.code,
-		  foto: captureCompressedPhoto(),
-		  descriptor: currentDescriptor,
-		  status: "Terverifikasi & Sudah Memilih",
-		  latitude: geo.latitude,
-		  longitude: geo.longitude
-		};
 
         await fetch(SCRIPT_URL, {
           method: "POST",
@@ -407,15 +419,15 @@
         });
 
         showAlert(
-          `🎉 <strong>Mantap, ${nama}!</strong> Suaramu untuk <strong>${selectedCandidate.name}</strong> sudah masuk ke <code>Sudah_pilih</code>.`,
+          `🎉 <strong>Mantap, ${nama}!</strong> Suaramu untuk <strong>${selectedCandidate.name}</strong> &amp; koordinat GPS sudah masuk ke <code>Sudah_pilih</code>.`,
           "success"
         );
         btnVerifyAndVote.textContent = "Tercatat ✓";
       } catch (err) {
         console.error(err);
-        showAlert("Gagal mengirim suara. Periksa koneksi & URL Apps Script.", "error");
+        showAlert("Gagal mengirim suara. Periksa koneksi &amp; URL Apps Script.", "error");
         btnVerifyAndVote.disabled = false;
-        btnVerifyAndVote.textContent = "✨ Cek Wajah & Kirim";
+        btnVerifyAndVote.textContent = "✨ Cek Wajah, GPS & Kirim";
       }
     });
 
