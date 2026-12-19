@@ -11,8 +11,6 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     :root {
-      --tosca-dark: #0f766e;
-      --tosca-main: #14b8a6;
       --tosca-glow: rgba(20, 184, 166, 0.28);
     }
     body {
@@ -26,7 +24,7 @@
     }
     .font-display { font-family: 'Space Grotesk', sans-serif; }
     .glass-card {
-      background: rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.80);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(20, 184, 166, 0.18);
@@ -35,31 +33,35 @@
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
     }
     .candidate-card:hover {
-      transform: translateY(-5px);
+      transform: translateY(-4px);
       border-color: rgba(20, 184, 166, 0.55);
       box-shadow: 0 20px 35px -12px var(--tosca-glow);
     }
     .candidate-card.selected {
       border-color: #0d9488;
-      background: linear-gradient(160deg, rgba(204, 251, 241, 0.92), rgba(255, 255, 255, 0.95));
+      background: linear-gradient(160deg, rgba(204, 251, 241, 0.94), rgba(255, 255, 255, 0.96));
       box-shadow: 0 22px 40px -12px rgba(13, 148, 136, 0.35), 0 0 0 3px rgba(45, 212, 191, 0.35);
-      transform: translateY(-5px);
+      transform: translateY(-4px);
+    }
+    .abstain-card.selected {
+      border-color: #d97706;
+      background: linear-gradient(160deg, rgba(254, 243, 199, 0.95), rgba(255, 255, 255, 0.96));
+      box-shadow: 0 20px 35px -12px rgba(217, 119, 6, 0.28), 0 0 0 3px rgba(251, 191, 36, 0.35);
+      transform: translateY(-4px);
     }
     video, canvas { transform: scaleX(-1); }
     @keyframes scanLine {
       0%, 100% { top: 10%; opacity: 0.4; }
       50% { top: 86%; opacity: 1; }
     }
-    .scan-line {
-      animation: scanLine 2.4s ease-in-out infinite;
-    }
+    .scan-line { animation: scanLine 2.4s ease-in-out infinite; }
   </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-teal-200 selection:text-teal-950">
 
   <!-- Navbar -->
   <header class="sticky top-0 z-30 glass-card border-b border-teal-500/15">
-    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2 flex-wrap">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 via-emerald-500 to-cyan-500 flex items-center justify-center text-white font-display font-bold text-lg shadow-lg shadow-teal-500/30">
           RT09
@@ -73,8 +75,15 @@
           </p>
         </div>
       </div>
-      <div id="dbStatus" class="text-[11px] sm:text-xs font-semibold px-3.5 py-1.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 whitespace-nowrap">
-        ⏳ Memuat...
+
+      <div class="flex items-center gap-2">
+        <button id="btnOpenAdmin" type="button"
+          class="text-[11px] sm:text-xs font-bold px-3 py-1.5 rounded-full bg-slate-900 hover:bg-teal-900 text-white transition flex items-center gap-1.5 shadow-sm">
+          ⚙️ Admin
+        </button>
+        <div id="dbStatus" class="text-[11px] sm:text-xs font-semibold px-3 py-1.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 whitespace-nowrap">
+          ⏳ Memuat...
+        </div>
       </div>
     </div>
   </header>
@@ -92,21 +101,53 @@
         </span>
       </h2>
       <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
-        Pilih kandidat favoritmu, verifikasi wajah sekali klik, dan pastikan tidak ada suara ganda di tabel <code class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-900 font-semibold">Sudah_pilih</code>.
+        Pilih kandidat favoritmu (atau opsi <b>Tidak Memilih</b> beserta alasannya), lalu verifikasi wajah sekali klik.
       </p>
     </div>
 
-    <!-- Step 1: 2 Kandidat -->
+    <!-- Step 1: Kandidat & Opsi Tidak Memilih -->
     <section class="mb-10">
       <div class="flex items-center justify-between mb-4">
         <h3 class="font-display text-lg font-bold text-slate-900 flex items-center gap-2.5">
           <span class="w-7 h-7 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white text-xs font-bold flex items-center justify-center shadow">1</span>
-          Pilih Kandidat (Sementara 2 Calon)
+          Pilih Kandidat
         </h3>
-        <span class="text-xs font-semibold text-teal-700 bg-teal-100/80 px-3 py-1 rounded-full">2 Kandidat</span>
+        <span id="candidateCountBadge" class="text-xs font-semibold text-teal-700 bg-teal-100/80 px-3 py-1 rounded-full">
+          2 Kandidat
+        </span>
       </div>
 
-      <div id="candidatesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+      <div id="candidatesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+
+      <!-- Opsi Tidak Memilih -->
+      <div class="mt-5">
+        <button type="button" id="card-abstain" onclick="selectAbstain()"
+          class="abstain-card candidate-card w-full text-left glass-card rounded-[1.5rem] p-5 border-2 border-dashed border-amber-300/90 focus:outline-none">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white text-xl flex items-center justify-center shadow-md">
+                ✋
+              </div>
+              <div>
+                <h4 class="font-display text-lg font-bold text-slate-900">Tidak Memilih</h4>
+                <p class="text-xs sm:text-sm text-slate-600">Pilih opsi ini jika Anda memutuskan tidak memilih calon, wajib menyertakan alasan.</p>
+              </div>
+            </div>
+            <span class="hidden sm:inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-100 text-amber-800">
+              Wajib Alasan
+            </span>
+          </div>
+        </button>
+
+        <!-- Input Alasan (Muncul saat pilih Tidak Memilih) -->
+        <div id="abstainReasonBox" class="hidden mt-3 p-4 rounded-2xl bg-amber-50/90 border border-amber-300">
+          <label for="alasanTidakMemilih" class="block text-xs font-bold uppercase tracking-wider text-amber-900 mb-2">
+            Alasan Tidak Memilih *
+          </label>
+          <textarea id="alasanTidakMemilih" rows="3" placeholder="Tuliskan alasan Anda secara singkat dan jelas..."
+            class="w-full px-4 py-3 rounded-xl border border-amber-300 bg-white focus:ring-4 focus:ring-amber-400/25 focus:border-amber-500 outline-none text-sm font-medium transition"></textarea>
+        </div>
+      </div>
     </section>
 
     <!-- Step 2: Identitas & Face Check -->
@@ -130,7 +171,7 @@
             <div>
               <p class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Pilihan Aktif</p>
               <p id="selectedCandidateText" class="font-display font-bold text-slate-800 text-sm sm:text-base mt-0.5">
-                Belum memilih kandidat
+                Belum memilih
               </p>
             </div>
             <span class="text-2xl">🗳️</span>
@@ -185,32 +226,81 @@
     </footer>
   </main>
 
-  <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzAy4toXMHuJu3i211Y8vUfw9Jn3HA3g3NXwJgPv-0DyikTs6_3puREtZIHQFB78h3O/exec";
+  <!-- Modal Admin Kelola Kandidat -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[2rem] max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-teal-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display text-xl font-bold text-slate-900">⚙️ Kelola Kandidat (Admin)</h3>
+        <button id="btnCloseAdmin" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+      </div>
 
-    const CANDIDATES = [
+      <!-- Form Tambah Kandidat -->
+      <div class="space-y-3 p-4 rounded-2xl bg-teal-50 border border-teal-200 mb-5">
+        <p class="text-xs font-bold uppercase tracking-wider text-teal-800">Tambah Kandidat Baru</p>
+        <input id="adminName" type="text" placeholder="Nama lengkap kandidat (cth: Bapak Joko)"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-teal-200 bg-white text-sm outline-none focus:border-teal-500" />
+        <input id="adminRole" type="text" placeholder="Profesi / keterangan singkat"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-teal-200 bg-white text-sm outline-none focus:border-teal-500" />
+        <textarea id="adminTagline" rows="2" placeholder="Visi / misi singkat..."
+          class="w-full px-3.5 py-2.5 rounded-xl border border-teal-200 bg-white text-sm outline-none focus:border-teal-500"></textarea>
+        <button id="btnAddCandidate" type="button"
+          class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition">
+          + Tambah Kandidat
+        </button>
+      </div>
+
+      <!-- Daftar Kandidat Aktif -->
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Daftar Kandidat Aktif</p>
+        <div id="adminCandidateList" class="space-y-2"></div>
+      </div>
+
+      <div class="mt-5 flex justify-between items-center pt-4 border-t border-slate-100">
+        <button id="btnResetCandidates" type="button" class="text-xs font-semibold text-rose-600 hover:underline">
+          Reset ke Default (2 Calon)
+        </button>
+        <button id="btnDoneAdmin" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">
+          Selesai
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI
+    // =========================================================================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwcCSfjlp_aNRrst281aQWYR5yAtIV2Qwq-bVcOS22tXDLoDgWVlhyX_92bI26CTEaMvw/exec";
+    const ADMIN_PIN = "0909"; // Ganti PIN admin sesuai keinginan
+    const STORAGE_KEY = "rt09_custom_candidates_v1";
+    const FACE_MATCH_THRESHOLD = 0.50;
+
+    const DEFAULT_CANDIDATES = [
       {
         code: "Calon 1",
         name: "Bapak Supriyadi",
         role: "Saudagar Kardus & Palenan",
-        badge: "📦 Sirkular & Guyub",
         tagline: "Mengubah limbah & kardus jadi nilai ekonomi warga, kas RT transparan, dan gotong royong makin solid.",
-        gradient: "from-teal-500 to-emerald-600",
-        num: "01"
+        gradient: "from-teal-500 to-emerald-600"
       },
       {
         code: "Calon 2",
         name: "Bapak Nurhadi",
         role: "Saudagar Kentang Spiral",
-        badge: "🥔 Kreatif & UMKM",
         tagline: "Semangat UMKM anak muda, event kampung yang hidup, serta pelayanan warga yang cepat dan ramah.",
-        gradient: "from-cyan-500 to-teal-600",
-        num: "02"
+        gradient: "from-cyan-500 to-teal-600"
       }
     ];
 
-    const FACE_MATCH_THRESHOLD = 0.50;
-    let selectedCandidate = null;
+    const GRADIENTS = [
+      "from-teal-500 to-emerald-600",
+      "from-cyan-500 to-teal-600",
+      "from-emerald-500 to-cyan-600",
+      "from-teal-600 to-sky-600"
+    ];
+
+    let candidates = loadCandidates();
+    let selectedChoice = null; // { code, name, isAbstain }
     let existingVoters = [];
     let modelsLoaded = false;
 
@@ -221,6 +311,28 @@
     const btnVerifyAndVote = document.getElementById("btnVerifyAndVote");
     const dbStatus = document.getElementById("dbStatus");
     const alertBox = document.getElementById("alertBox");
+    const abstainReasonBox = document.getElementById("abstainReasonBox");
+    const alasanInput = document.getElementById("alasanTidakMemilih");
+
+    function loadCandidates() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (Array.isArray(saved) && saved.length > 0) return saved;
+      } catch (e) {}
+      return [...DEFAULT_CANDIDATES];
+    }
+
+    function saveCandidates() {
+      // Rapikan penomoran Calon 1, Calon 2, dst.
+      candidates = candidates.map((c, idx) => ({
+        ...c,
+        code: `Calon ${idx + 1}`,
+        gradient: c.gradient || GRADIENTS[idx % GRADIENTS.length]
+      }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(candidates));
+      renderCandidates();
+      renderAdminList();
+    }
 
     function showAlert(msg, type = "info") {
       alertBox.className = "p-4 rounded-2xl text-sm font-medium border";
@@ -233,38 +345,121 @@
 
     function renderCandidates() {
       const container = document.getElementById("candidatesContainer");
-      container.innerHTML = CANDIDATES.map(c => `
-        <button type="button" onclick="selectCandidate('${c.code}')" id="card-${c.num}"
-          class="candidate-card text-left glass-card rounded-[1.75rem] p-6 border-2 border-teal-500/15 focus:outline-none">
-          <div class="flex items-start justify-between gap-3 mb-4">
-            <div class="flex items-center gap-3.5">
-              <div class="w-13 h-13 w-14 h-14 rounded-2xl bg-gradient-to-br ${c.gradient} text-white font-display font-bold text-xl flex items-center justify-center shadow-lg shadow-teal-500/25">
-                ${c.num}
-              </div>
-              <div>
-                <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 mb-1">
-                  ${c.code}
-                </span>
-                <h4 class="font-display text-xl font-bold text-slate-900 leading-tight">${c.name}</h4>
+      document.getElementById("candidateCountBadge").textContent = `${candidates.length} Kandidat`;
+      container.innerHTML = candidates.map((c, i) => {
+        const num = String(i + 1).padStart(2, "0");
+        const isSelected = selectedChoice && !selectedChoice.isAbstain && selectedChoice.code === c.code;
+        return `
+          <button type="button" onclick="selectCandidate('${c.code}')" id="card-${i}"
+            class="candidate-card ${isSelected ? "selected" : ""} text-left glass-card rounded-[1.75rem] p-6 border-2 border-teal-500/15 focus:outline-none">
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div class="flex items-center gap-3.5">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${c.gradient || GRADIENTS[i % GRADIENTS.length]} text-white font-display font-bold text-xl flex items-center justify-center shadow-lg shadow-teal-500/25">
+                  ${num}
+                </div>
+                <div>
+                  <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 mb-1">
+                    ${c.code}
+                  </span>
+                  <h4 class="font-display text-xl font-bold text-slate-900 leading-tight">${c.name}</h4>
+                </div>
               </div>
             </div>
-          </div>
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-teal-200 text-xs font-semibold text-teal-800 mb-3">
-            ${c.role} • <span class="text-teal-600">${c.badge}</span>
-          </div>
-          <p class="text-sm text-slate-600 leading-relaxed">${c.tagline}</p>
-        </button>
-      `).join("");
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-teal-200 text-xs font-semibold text-teal-800 mb-3">
+              ${c.role || "Kandidat Ketua RT"}
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed">${c.tagline || ""}</p>
+          </button>
+        `;
+      }).join("");
     }
 
     window.selectCandidate = function(code) {
-      selectedCandidate = CANDIDATES.find(c => c.code === code);
-      document.querySelectorAll(".candidate-card").forEach(el => el.classList.remove("selected"));
-      document.getElementById(code === "Calon 1" ? "card-01" : "card-02").classList.add("selected");
-      document.getElementById("selectedCandidateText").textContent =
-        `${selectedCandidate.code} — ${selectedCandidate.name} (${selectedCandidate.role})`;
+      const c = candidates.find(item => item.code === code);
+      if (!c) return;
+      selectedChoice = { code: c.code, name: c.name, isAbstain: false };
+      document.getElementById("card-abstain").classList.remove("selected");
+      abstainReasonBox.classList.add("hidden");
+      document.getElementById("selectedCandidateText").textContent = `${c.code} — ${c.name}`;
+      renderCandidates();
     };
 
+    window.selectAbstain = function() {
+      selectedChoice = { code: "Tidak Memilih", name: "Tidak Memilih (Golput)", isAbstain: true };
+      renderCandidates();
+      document.getElementById("card-abstain").classList.add("selected");
+      abstainReasonBox.classList.remove("hidden");
+      document.getElementById("selectedCandidateText").textContent = "Tidak Memilih (Wajib isi alasan)";
+      alasanInput.focus();
+    };
+
+    // ==================== ADMIN PANEL ====================
+    const adminModal = document.getElementById("adminModal");
+
+    function renderAdminList() {
+      const list = document.getElementById("adminCandidateList");
+      list.innerHTML = candidates.map((c, idx) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-slate-900 truncate">${c.code}: ${c.name}</p>
+            <p class="text-xs text-slate-500 truncate">${c.role || "-"}</p>
+          </div>
+          <button type="button" onclick="removeCandidate(${idx})"
+            class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold shrink-0">
+            Hapus
+          </button>
+        </div>
+      `).join("");
+    }
+
+    window.removeCandidate = function(idx) {
+      if (candidates.length <= 1) {
+        return alert("Minimal harus ada 1 kandidat.");
+      }
+      candidates.splice(idx, 1);
+      selectedChoice = null;
+      document.getElementById("selectedCandidateText").textContent = "Belum memilih";
+      saveCandidates();
+    };
+
+    document.getElementById("btnOpenAdmin").addEventListener("click", () => {
+      const pin = prompt("Masukkan PIN Admin:");
+      if (pin !== ADMIN_PIN) return alert("PIN salah.");
+      renderAdminList();
+      adminModal.classList.remove("hidden");
+    });
+
+    const closeAdmin = () => adminModal.classList.add("hidden");
+    document.getElementById("btnCloseAdmin").addEventListener("click", closeAdmin);
+    document.getElementById("btnDoneAdmin").addEventListener("click", closeAdmin);
+
+    document.getElementById("btnAddCandidate").addEventListener("click", () => {
+      const name = document.getElementById("adminName").value.trim();
+      const role = document.getElementById("adminRole").value.trim();
+      const tagline = document.getElementById("adminTagline").value.trim();
+      if (!name) return alert("Nama kandidat wajib diisi.");
+
+      candidates.push({
+        code: `Calon ${candidates.length + 1}`,
+        name,
+        role: role || "Kandidat Ketua RT",
+        tagline: tagline || "Siap membangun RT 09 lebih maju.",
+        gradient: GRADIENTS[candidates.length % GRADIENTS.length]
+      });
+
+      document.getElementById("adminName").value = "";
+      document.getElementById("adminRole").value = "";
+      document.getElementById("adminTagline").value = "";
+      saveCandidates();
+    });
+
+    document.getElementById("btnResetCandidates").addEventListener("click", () => {
+      if (!confirm("Reset daftar kandidat ke 2 calon awal?")) return;
+      candidates = [...DEFAULT_CANDIDATES];
+      saveCandidates();
+    });
+
+    // ==================== FACE API & VOTING ====================
     async function init() {
       renderCandidates();
       try {
@@ -280,15 +475,15 @@
           const res = await fetch(SCRIPT_URL);
           const data = await res.json();
           if (data.status === "success") existingVoters = data.voters || [];
-          dbStatus.className = "text-[11px] sm:text-xs font-semibold px-3.5 py-1.5 rounded-full bg-teal-500/15 text-teal-900 border border-teal-400/40 whitespace-nowrap";
+          dbStatus.className = "text-[11px] sm:text-xs font-semibold px-3 py-1.5 rounded-full bg-teal-500/15 text-teal-900 border border-teal-400/40 whitespace-nowrap";
           dbStatus.textContent = `● Live DB (${existingVoters.length} Suara)`;
         } else {
-          dbStatus.className = "text-[11px] sm:text-xs font-semibold px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap";
+          dbStatus.className = "text-[11px] sm:text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap";
           dbStatus.textContent = "Isi SCRIPT_URL";
         }
       } catch (err) {
         console.error(err);
-        dbStatus.className = "text-[11px] sm:text-xs font-semibold px-3.5 py-1.5 rounded-full bg-rose-100 text-rose-700 whitespace-nowrap";
+        dbStatus.className = "text-[11px] sm:text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-100 text-rose-700 whitespace-nowrap";
         dbStatus.textContent = "Offline / Error";
       }
     }
@@ -299,107 +494,4 @@
         video.srcObject = stream;
         video.classList.remove("hidden");
         camPlaceholder.classList.add("hidden");
-        scanOverlay.classList.remove("hidden");
-        btnVerifyAndVote.disabled = false;
-        btnStartCam.textContent = "📷 Kamera Aktif";
-      } catch (err) {
-        showAlert("Izin kamera ditolak atau tidak tersedia. Aktifkan izin kamera di browser.", "error");
-      }
-    });
-
-    function euclideanDistance(a, b) {
-      let sum = 0;
-      for (let i = 0; i < a.length; i++) {
-        const d = a[i] - b[i];
-        sum += d * d;
-      }
-      return Math.sqrt(sum);
-    }
-
-    function captureCompressedPhoto() {
-      const canvas = document.getElementById("snapshotCanvas");
-      canvas.width = 160;
-      canvas.height = 120;
-      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL("image/jpeg", 0.5);
-    }
-
-    btnVerifyAndVote.addEventListener("click", async () => {
-      const nama = document.getElementById("namaPemilih").value.trim();
-      if (!selectedCandidate) return showAlert("Pilih salah satu kandidat dulu ya!", "error");
-      if (!nama) return showAlert("Isi nama lengkapmu dulu sebelum kirim suara.", "error");
-      if (!modelsLoaded) return showAlert("AI wajah masih loading, tunggu sebentar.", "info");
-
-      btnVerifyAndVote.disabled = true;
-      btnVerifyAndVote.textContent = "Memindai...";
-      showAlert("Mencocokkan wajah dengan database <code>Sudah_pilih</code>...", "info");
-
-      try {
-        const detection = await faceapi
-          .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
-          .withFaceLandmarks()
-          .withFaceDescriptor();
-
-        if (!detection) {
-          btnVerifyAndVote.disabled = false;
-          btnVerifyAndVote.textContent = "✨ Cek Wajah & Kirim";
-          return showAlert("Wajah belum terbaca. Coba hadapkan wajah ke kamera dengan cahaya lebih terang.", "error");
-        }
-
-        const currentDescriptor = Array.from(detection.descriptor);
-
-        for (const voter of existingVoters) {
-          if (voter.descriptor && voter.descriptor.length === currentDescriptor.length) {
-            if (euclideanDistance(currentDescriptor, voter.descriptor) < FACE_MATCH_THRESHOLD) {
-              btnVerifyAndVote.disabled = false;
-              btnVerifyAndVote.textContent = "✨ Cek Wajah & Kirim";
-              return showAlert(
-                `⛔ <strong>Duplikat Terdeteksi!</strong> Wajah ini sudah tercatat memilih atas nama <strong>${voter.nama}</strong>. Suara ganda otomatis ditolak.`,
-                "error"
-              );
-            }
-          }
-        }
-
-        const payload = {
-          nama,
-          pilihan: selectedCandidate.code,
-          foto: captureCompressedPhoto(),
-          descriptor: currentDescriptor,
-          status: "Terverifikasi & Sudah Memilih"
-        };
-
-        await fetch(SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-
-        existingVoters.push({ nama, descriptor: currentDescriptor });
-        dbStatus.textContent = `● Live DB (${existingVoters.length} Suara)`;
-
-        confetti({
-          particleCount: 110,
-          spread: 75,
-          colors: ["#14b8a6", "#2dd4bf", "#06b6d4", "#10b981"],
-          origin: { y: 0.6 }
-        });
-
-        showAlert(
-          `🎉 <strong>Mantap, ${nama}!</strong> Suaramu untuk <strong>${selectedCandidate.name}</strong> sudah masuk ke <code>Sudah_pilih</code>.`,
-          "success"
-        );
-        btnVerifyAndVote.textContent = "Tercatat ✓";
-      } catch (err) {
-        console.error(err);
-        showAlert("Gagal mengirim suara. Periksa koneksi & URL Apps Script.", "error");
-        btnVerifyAndVote.disabled = false;
-        btnVerifyAndVote.textContent = "✨ Cek Wajah & Kirim";
-      }
-    });
-
-    window.addEventListener("load", init);
-  </script>
-</body>
-</html>
+        scanOverlay.classList.remove("hidden
