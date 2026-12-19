@@ -9,132 +9,88 @@
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
-    :root {
-      --sky-soft: #e0f2fe;
-      --sky-mid: #7dd3fc;
-      --sky-primary: #0284c7;
-      --gray-bg: #f4f6f8;
-      --gray-surface: #ffffff;
-      --gray-border: #e2e8f0;
-    }
-
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: var(--gray-bg);
-      background-image:
-        radial-gradient(circle at 12% 8%, rgba(125, 211, 252, 0.34) 0%, transparent 42%),
-        radial-gradient(circle at 88% 18%, rgba(186, 230, 253, 0.28) 0%, transparent 45%),
-        linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+      background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 45%, #eff6ff 100%);
       min-height: 100vh;
     }
-
     .surface-card {
       background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--gray-border);
-      box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(14px);
+      border: 1px solid #cbd5e1;
     }
-
     .candidate-card {
-      background: #ffffff;
-      border: 1.5px solid #e2e8f0;
-      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
-
     .candidate-card:hover {
+      border-color: #60a5fa;
       transform: translateY(-3px);
-      border-color: #7dd3fc;
-      box-shadow: 0 16px 28px -12px rgba(2, 132, 199, 0.16);
     }
-
     .candidate-card.selected {
-      border-color: #0284c7;
-      background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
-      box-shadow: 0 18px 32px -12px rgba(2, 132, 199, 0.25);
+      border-color: #1d4ed8;
+      background: linear-gradient(145deg, #eff6ff 0%, #f8fafc 100%);
+      box-shadow: 0 18px 32px -12px rgba(29, 78, 216, 0.28);
       transform: translateY(-4px);
     }
-
     video, canvas {
       transform: scaleX(-1);
     }
-
-    @keyframes pulseRing {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45); }
-      50% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
-    }
-
-    .scan-active {
-      animation: pulseRing 2.2s infinite;
-    }
   </style>
 </head>
-<body class="text-slate-700 antialiased">
+<body class="text-slate-800 antialiased">
 
   <!-- Header -->
-  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/90">
+  <header class="sticky top-0 z-30 bg-slate-100/90 backdrop-blur-md border-b border-slate-200">
     <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3.5">
-        <div class="w-11 h-11 rounded-2xl bg-sky-100 border border-sky-200 text-sky-700 font-extrabold text-lg flex items-center justify-center shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-700 to-blue-500 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-blue-700/20">
           09
         </div>
         <div>
-          <h1 class="font-bold text-slate-900 leading-tight text-base sm:text-lg">Pemilihan Ketua RT 09</h1>
-          <p class="text-xs text-slate-500">Desa Wandanpuro • E-Voting Berbasis Verifikasi Wajah</p>
+          <h1 class="font-bold text-slate-900 leading-tight text-base md:text-lg">Pemilihan Ketua RT 09</h1>
+          <p class="text-xs text-slate-500">Desa Wandanpuro • E-Voting Verifikasi Wajah</p>
         </div>
       </div>
-      <span id="dbStatus" class="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
+      <span id="dbStatus" class="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300">
         Memuat Sistem...
       </span>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 py-8 md:py-12">
+  <main class="max-w-5xl mx-auto px-4 py-9 md:py-12">
     <!-- Hero -->
-    <div class="text-center max-w-2xl mx-auto mb-8">
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-100/90 text-sky-800 border border-sky-200 text-xs font-semibold mb-4">
-        <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-        Transparan • Aman • Satu Warga Satu Suara
+    <div class="text-center max-w-2xl mx-auto mb-10">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold mb-4">
+        <span>◆</span> Demokrasi Warga • Jujur, Bersih & Transparan
       </div>
       <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">
-        Pilih Pemimpin Terbaik<br/>
-        <span class="text-sky-600">RT 09 Desa Wandanpuro</span>
+        Suara Anda untuk Wajah Baru<br/>
+        <span class="text-blue-700">RT 09 Desa Wandanpuro</span>
       </h2>
-      <p class="text-slate-500 text-sm md:text-base leading-relaxed">
-        Pengalaman pemungutan suara yang ringkas dan nyaman. Pilih calon, isi nama, lalu verifikasi wajah Anda secara langsung.
+      <p class="text-slate-600 text-sm md:text-base leading-relaxed">
+        Satu warga, satu suara. Sistem secara otomatis mencocokkan wajah dengan tabel <code class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 text-xs">Sudah_pilih</code> agar tidak ada duplikasi pemilih.
       </p>
-    </div>
-
-    <!-- Stepper Bicolor -->
-    <div class="grid grid-cols-3 gap-2.5 max-w-xl mx-auto mb-10 text-xs font-semibold">
-      <div class="bg-white border border-sky-200 text-sky-800 rounded-2xl py-2.5 px-3 text-center shadow-sm">
-        1. Pilih Calon
-      </div>
-      <div class="bg-white border border-slate-200 text-slate-600 rounded-2xl py-2.5 px-3 text-center">
-        2. Isi Nama
-      </div>
-      <div class="bg-white border border-slate-200 text-slate-600 rounded-2xl py-2.5 px-3 text-center">
-        3. Scan Wajah
-      </div>
     </div>
 
     <!-- Step 1: Pilih Calon -->
     <section class="mb-10">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2.5">
-          <span class="w-7 h-7 rounded-xl bg-sky-100 border border-sky-200 text-sky-700 text-xs font-extrabold flex items-center justify-center">1</span>
+          <span class="w-7 h-7 rounded-full bg-blue-700 text-white text-xs font-bold flex items-center justify-center">1</span>
           Pilih Calon Ketua RT 09
         </h3>
-        <span class="text-xs text-slate-400 hidden sm:inline">Klik salah satu kartu calon</span>
+        <span class="text-xs font-medium text-slate-500 bg-slate-200/80 px-3 py-1 rounded-full">2 Kandidat</span>
       </div>
-      <div id="candidatesContainer" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+      <div id="candidatesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Diisi oleh JS -->
       </div>
     </section>
 
     <!-- Step 2: Identitas & Verifikasi Wajah -->
-    <section class="surface-card rounded-3xl p-6 md:p-8">
+    <section class="surface-card rounded-3xl p-6 md:p-8 shadow-xl shadow-slate-300/40">
       <h3 class="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2.5">
-        <span class="w-7 h-7 rounded-xl bg-sky-100 border border-sky-200 text-sky-700 text-xs font-extrabold flex items-center justify-center">2</span>
+        <span class="w-7 h-7 rounded-full bg-blue-700 text-white text-xs font-bold flex items-center justify-center">2</span>
         Identitas & Verifikasi Wajah Pemilih
       </h3>
 
@@ -143,46 +99,49 @@
         <div class="space-y-5">
           <div>
             <label for="namaPemilih" class="block text-sm font-semibold text-slate-700 mb-2">Nama Lengkap Pemilih</label>
-            <input type="text" id="namaPemilih" placeholder="Contoh: Budi Santoso"
-              class="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:ring-4 focus:ring-sky-100 focus:border-sky-500 outline-none bg-slate-50/70 focus:bg-white text-slate-900 transition" />
+            <input type="text" id="namaPemilih" placeholder="Contoh: Siti Aminah"
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none bg-slate-50 focus:bg-white transition" />
           </div>
 
-          <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-100">
-            <p class="text-[11px] font-bold text-sky-700 uppercase tracking-wider mb-1">Calon Terpilih</p>
-            <p id="selectedCandidateText" class="font-bold text-slate-800">Belum ada calon dipilih</p>
+          <div class="p-4 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">Calon Terpilih</p>
+              <p id="selectedCandidateText" class="font-bold text-slate-800">Belum ada calon dipilih</p>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
           </div>
 
           <!-- Alert Box -->
-          <div id="alertBox" class="hidden p-4 rounded-2xl text-sm font-medium"></div>
+          <div id="alertBox" class="hidden p-4 rounded-2xl text-sm font-medium leading-relaxed"></div>
 
-          <div class="flex flex-col sm:flex-row gap-3 pt-1">
+          <div class="flex flex-col sm:flex-row gap-3">
             <button id="btnStartCam" type="button"
-              class="flex-1 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300/80 font-semibold transition flex items-center justify-center gap-2">
+              class="flex-1 py-3 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-semibold border border-slate-300 transition flex items-center justify-center gap-2">
               📷 Aktifkan Kamera
             </button>
             <button id="btnVerifyAndVote" type="button" disabled
-              class="flex-1 py-3 px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:border disabled:border-slate-200 disabled:cursor-not-allowed text-white font-semibold transition shadow-md shadow-sky-600/15">
-              ✓ Verifikasi & Kirim Suara
+              class="flex-1 py-3 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-semibold transition shadow-lg shadow-blue-700/20">
+              ✅ Verifikasi & Kirim Suara
             </button>
           </div>
-          <p class="text-xs text-slate-400">
-            Pastikan wajah berada di area terang, menghadap lurus ke kamera, dan tidak tertutup masker/kacamata gelap.
+          <p class="text-xs text-slate-500">
+            *Pastikan wajah terlihat jelas di pencahayaan yang cukup tanpa masker atau kacamata gelap.
           </p>
         </div>
 
         <!-- Kamera Preview -->
-        <div id="camFrame" class="relative rounded-3xl overflow-hidden bg-slate-100 border-2 border-slate-200 aspect-[4/3] flex items-center justify-center">
+        <div class="relative rounded-2xl overflow-hidden bg-slate-200 border border-slate-300 aspect-[4/3] flex items-center justify-center">
           <video id="video" autoplay muted playsinline class="w-full h-full object-cover hidden"></video>
           <canvas id="snapshotCanvas" class="hidden"></canvas>
-          <div id="camPlaceholder" class="text-center p-6 text-slate-500">
-            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-2xl font-bold">
-              ◎
+          <div id="camPlaceholder" class="text-center p-6 text-slate-600">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-2xl font-bold">
+              ◉
             </div>
-            <p class="text-sm font-semibold text-slate-700">Kamera belum aktif</p>
-            <p class="text-xs text-slate-400 mt-1">Klik "Aktifkan Kamera" untuk memulai verifikasi wajah</p>
+            <p class="text-sm font-semibold text-slate-800">Kamera belum aktif</p>
+            <p class="text-xs text-slate-500 mt-1">Klik "Aktifkan Kamera" untuk memindai wajah</p>
           </div>
-          <div id="scanOverlay" class="hidden absolute inset-0 border-4 border-sky-400/80 rounded-3xl pointer-events-none flex items-end justify-center pb-4">
-            <span class="px-4 py-1.5 rounded-full bg-slate-900/75 text-sky-100 text-xs font-medium backdrop-blur-sm">
+          <div id="scanOverlay" class="hidden absolute inset-0 border-4 border-blue-500/80 rounded-2xl pointer-events-none flex items-end justify-center pb-4">
+            <span class="px-4 py-1.5 rounded-full bg-slate-900/75 text-white text-xs font-medium backdrop-blur-sm">
               Posisikan wajah di tengah bingkai
             </span>
           </div>
@@ -190,38 +149,31 @@
       </div>
     </section>
 
-    <footer class="text-center text-xs text-slate-400 mt-10 pb-6">
-      Panitia Pemilihan Ketua RT 09 Desa Wandanpuro • Terhubung dengan Google Sheets & Face Recognition
+    <footer class="text-center text-xs text-slate-500 mt-10 pb-6">
+      Panitia Pemilihan Ketua RT 09 Desa Wandanpuro • Terhubung ke Google Sheets (<code>Sudah_pilih</code> & <code>Rekap_Suara</code>)
     </footer>
   </main>
 
   <script>
-    // =========================================================================
-    // 1. KONFIGURASI — GANTI URL DI BAWAH DENGAN URL WEB APP APPS SCRIPT ANDA
-    // =========================================================================
+    // Ganti URL di bawah dengan URL Web App Google Apps Script Anda
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxa14ydrkT-PxVPYDWf4P4tm8huRDv_1ak_3DDNM0vyvGl7JGCuEdqjLfp7KloT-GhryA/exec";
 
     const CANDIDATES = [
       {
         code: "Calon 1",
-        name: "H. Ahmad Fauzi",
-        vision: "Membangun RT yang guyub, rukun, dan transparan dalam pengelolaan kas.",
-        badgeStyle: "bg-sky-100 text-sky-700 border-sky-200",
-        initial: "01"
+        name: "Bapak Supriyadi",
+        role: "Saudagar Kardus & Palenan",
+        vision: "Mengelola lingkungan RT 09 secara rapi, hemat, bernilai guna, dan guyub rukun antarwarga.",
+        badge: "01",
+        accent: "from-blue-700 to-blue-600"
       },
       {
         code: "Calon 2",
-        name: "Budi Santoso",
-        vision: "Digitalisasi administrasi warga dan peningkatan keamanan lingkungan 24 jam.",
-        badgeStyle: "bg-slate-100 text-slate-700 border-slate-200",
-        initial: "02"
-      },
-      {
-        code: "Calon 3",
-        name: "Sutrisno",
-        vision: "Fokus pada kebersihan, penghijauan kampung, dan pemberdayaan UMKM warga.",
-        badgeStyle: "bg-sky-50 text-sky-800 border-sky-200",
-        initial: "03"
+        name: "Bapak Nurhadi",
+        role: "Saudagar Kentang Spiral",
+        vision: "Menghadirkan inovasi, semangat kemandirian usaha warga, serta pelayanan RT yang kreatif dan merakyat.",
+        badge: "02",
+        accent: "from-slate-700 to-blue-700"
       }
     ];
 
@@ -233,7 +185,6 @@
     let stream = null;
 
     const video = document.getElementById("video");
-    const camFrame = document.getElementById("camFrame");
     const camPlaceholder = document.getElementById("camPlaceholder");
     const scanOverlay = document.getElementById("scanOverlay");
     const btnStartCam = document.getElementById("btnStartCam");
@@ -242,13 +193,13 @@
     const alertBox = document.getElementById("alertBox");
 
     function showAlert(msg, type = "info") {
-      alertBox.className = "p-4 rounded-2xl text-sm font-medium border";
+      alertBox.className = "p-4 rounded-2xl text-sm font-medium border leading-relaxed";
       if (type === "error") {
         alertBox.classList.add("bg-rose-50", "text-rose-700", "border-rose-200");
       } else if (type === "success") {
-        alertBox.classList.add("bg-sky-50", "text-sky-900", "border-sky-200");
+        alertBox.classList.add("bg-blue-50", "text-blue-900", "border-blue-200");
       } else {
-        alertBox.classList.add("bg-slate-100", "text-slate-700", "border-slate-200");
+        alertBox.classList.add("bg-slate-100", "text-slate-700", "border-slate-300");
       }
       alertBox.innerHTML = msg;
       alertBox.classList.remove("hidden");
@@ -259,17 +210,18 @@
       container.innerHTML = CANDIDATES.map(c => `
         <button type="button" onclick="selectCandidate('${c.code}')"
           id="card-${c.code.replace(/\s+/g, '')}"
-          class="candidate-card text-left rounded-3xl p-6 focus:outline-none">
+          class="candidate-card text-left surface-card rounded-3xl p-6 border-2 border-slate-200 focus:outline-none">
           <div class="flex items-center justify-between mb-4">
-            <div class="w-12 h-12 rounded-2xl border ${c.badgeStyle} font-extrabold text-lg flex items-center justify-center">
-              ${c.initial}
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${c.accent} text-white font-extrabold text-lg flex items-center justify-center shadow-md">
+              ${c.badge}
             </div>
-            <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+            <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
               ${c.code}
             </span>
           </div>
-          <h4 class="text-lg font-bold text-slate-900 mb-2">${c.name}</h4>
-          <p class="text-sm text-slate-500 leading-relaxed">${c.vision}</p>
+          <h4 class="text-xl font-bold text-slate-900">${c.name}</h4>
+          <p class="text-xs font-semibold text-blue-700 uppercase tracking-wide mt-0.5 mb-3">${c.role}</p>
+          <p class="text-sm text-slate-600 leading-relaxed">${c.vision}</p>
         </button>
       `).join("");
     }
@@ -298,15 +250,15 @@
           if (data.status === "success") {
             existingVoters = data.voters || [];
           }
-          dbStatus.className = "text-xs font-semibold px-3.5 py-1.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap";
-          dbStatus.textContent = `● Terhubung (${existingVoters.length} Suara)`;
+          dbStatus.className = "text-xs font-semibold px-3.5 py-1.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200";
+          dbStatus.textContent = `● Terhubung (${existingVoters.length} Sudah Memilih)`;
         } else {
-          dbStatus.className = "text-xs font-semibold px-3.5 py-1.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300 whitespace-nowrap";
+          dbStatus.className = "text-xs font-semibold px-3.5 py-1.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300";
           dbStatus.textContent = "URL Script Belum Diisi";
         }
       } catch (err) {
         console.error(err);
-        dbStatus.className = "text-xs font-semibold px-3.5 py-1.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 whitespace-nowrap";
+        dbStatus.className = "text-xs font-semibold px-3.5 py-1.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200";
         dbStatus.textContent = "Gagal Memuat Model/DB";
       }
     }
@@ -318,8 +270,6 @@
         video.classList.remove("hidden");
         camPlaceholder.classList.add("hidden");
         scanOverlay.classList.remove("hidden");
-        camFrame.classList.remove("border-slate-200");
-        camFrame.classList.add("border-sky-400", "scan-active");
         btnVerifyAndVote.disabled = false;
         btnStartCam.textContent = "📷 Kamera Aktif";
       } catch (err) {
@@ -359,7 +309,7 @@
 
       btnVerifyAndVote.disabled = true;
       btnVerifyAndVote.textContent = "Memindai wajah...";
-      showAlert("Sedang memindai dan mencocokkan wajah dengan database Sudah_pilih...", "info");
+      showAlert("Sedang memindai dan mencocokkan wajah dengan tabel Sudah_pilih...", "info");
 
       try {
         const detection = await faceapi
@@ -369,7 +319,7 @@
 
         if (!detection) {
           btnVerifyAndVote.disabled = false;
-          btnVerifyAndVote.textContent = "✓ Verifikasi & Kirim Suara";
+          btnVerifyAndVote.textContent = "✅ Verifikasi & Kirim Suara";
           return showAlert("Wajah tidak terdeteksi! Pastikan wajah menghadap kamera dengan pencahayaan cukup.", "error");
         }
 
@@ -380,9 +330,9 @@
             const distance = euclideanDistance(currentDescriptor, voter.descriptor);
             if (distance < FACE_MATCH_THRESHOLD) {
               btnVerifyAndVote.disabled = false;
-              btnVerifyAndVote.textContent = "✓ Verifikasi & Kirim Suara";
+              btnVerifyAndVote.textContent = "✅ Verifikasi & Kirim Suara";
               return showAlert(
-                `<strong>Wajah Terdeteksi Sudah Memilih!</strong><br/>Data wajah Anda cocok dengan pemilih yang sudah masuk atas nama <strong>${voter.nama}</strong>. Pilihan tidak dapat diteruskan untuk mencegah suara ganda.`,
+                `⛔ <strong>Wajah Terdeteksi Sudah Memilih!</strong><br/>Wajah Anda cocok dengan data pemilih di <code>Sudah_pilih</code> atas nama <strong>${voter.nama}</strong>. Suara tidak dapat diteruskan.`,
                 "error"
               );
             }
@@ -406,17 +356,11 @@
         });
 
         existingVoters.push({ nama: nama, descriptor: currentDescriptor });
-        dbStatus.textContent = `● Terhubung (${existingVoters.length} Suara)`;
+        dbStatus.textContent = `● Terhubung (${existingVoters.length} Sudah Memilih)`;
 
-        confetti({
-          particleCount: 110,
-          spread: 72,
-          origin: { y: 0.6 },
-          colors: ["#0284c7", "#38bdf8", "#bae6fd", "#cbd5e1"]
-        });
-
+        confetti({ particleCount: 110, spread: 70, colors: ["#1d4ed8", "#60a5fa", "#cbd5e1"], origin: { y: 0.6 } });
         showAlert(
-          `<strong>Terima kasih, ${nama}!</strong><br/>Suara Anda untuk <strong>${selectedCandidate.code} (${selectedCandidate.name})</strong> berhasil diverifikasi dan disimpan di database <code>Sudah_pilih</code>.`,
+          `🎉 <strong>Terima kasih, ${nama}!</strong><br/>Suara Anda untuk <strong>${selectedCandidate.code} — ${selectedCandidate.name}</strong> telah tercatat di <code>Sudah_pilih</code>.`,
           "success"
         );
         btnVerifyAndVote.textContent = "Suara Tercatat ✓";
@@ -425,7 +369,7 @@
         console.error(err);
         showAlert("Terjadi kesalahan saat memproses verifikasi. Silakan coba lagi.", "error");
         btnVerifyAndVote.disabled = false;
-        btnVerifyAndVote.textContent = "✓ Verifikasi & Kirim Suara";
+        btnVerifyAndVote.textContent = "✅ Verifikasi & Kirim Suara";
       }
     });
 
