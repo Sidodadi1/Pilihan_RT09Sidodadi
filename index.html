@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pemilihan Ketua RT 09 — Desa Wandanpuro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 50%, #fefce8 100%);
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+    .candidate-card.selected {
+      border-color: #10b981;
+      background: #ecfdf5;
+      box-shadow: 0 20px 25px -5px rgba(16, 185, 129, 0.15), 0 8px 10px -6px rgba(16, 185, 129, 0.1);
+      transform: translateY(-4px);
+    }
+    video, canvas {
+      transform: scaleX(-1);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 glass shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-extrabold text-lg shadow-md">
+          09
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 leading-tight">Pemilihan Ketua RT 09</h1>
+          <p class="text-xs text-slate-500">Desa Wandanpuro • E-Voting Berbasis Verifikasi Wajah</p>
+        </div>
+      </div>
+      <span id="dbStatus" class="text-xs font-medium px-3 py-1.5 rounded-full bg-amber-100 text-amber-800">
+        Memuat Sistem...
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8 md:py-12">
+    <!-- Hero -->
+    <div class="text-center max-w-2xl mx-auto mb-10">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold mb-4">
+        ✨ Suara Anda, Masa Depan RT Kita
+      </div>
+      <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">
+        Pilih Pemimpin Terbaik<br/>untuk <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-500">RT 09 Wandanpuro</span>
+      </h2>
+      <p class="text-slate-600 text-sm md:text-base">
+        Satu warga, satu suara. Gunakan kamera untuk verifikasi wajah agar pemilihan berjalan jujur, adil, dan bebas duplikasi.
+      </p>
+    </div>
+
+    <!-- Step 1: Pilih Calon -->
+    <section class="mb-10">
+      <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <span class="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">1</span>
+        Pilih Calon Ketua RT 09
+      </h3>
+      <div id="candidatesContainer" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Diisi oleh JS -->
+      </div>
+    </section>
+
+    <!-- Step 2: Identitas & Verifikasi Wajah -->
+    <section class="glass rounded-3xl p-6 md:p-8 shadow-xl">
+      <h3 class="text-lg font-bold text-slate-900 mb-5 flex items-center gap-2">
+        <span class="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">2</span>
+        Isi Nama & Verifikasi Wajah Pemilih
+      </h3>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+        <!-- Form & Status -->
+        <div class="space-y-5">
+          <div>
+            <label for="namaPemilih" class="block text-sm font-semibold text-slate-700 mb-2">Nama Lengkap Pemilih</label>
+            <input type="text" id="namaPemilih" placeholder="Contoh: Budi Santoso"
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none bg-white transition" />
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Calon Terpilih</p>
+            <p id="selectedCandidateText" class="font-bold text-slate-800">Belum ada calon dipilih</p>
+          </div>
+
+          <!-- Alert Box -->
+          <div id="alertBox" class="hidden p-4 rounded-2xl text-sm font-medium"></div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <button id="btnStartCam" type="button"
+              class="flex-1 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition flex items-center justify-center gap-2">
+              📷 Aktifkan Kamera
+            </button>
+            <button id="btnVerifyAndVote" type="button" disabled
+              class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold transition shadow-lg shadow-emerald-600/20">
+              ✅ Verifikasi & Kirim Suara
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">
+            *Pastikan wajah terlihat jelas di tempat terang dan tidak menggunakan masker/kacamata hitam.
+          </p>
+        </div>
+
+        <!-- Kamera Preview -->
+        <div class="relative rounded-2xl overflow-hidden bg-slate-900 aspect-[4/3] shadow-inner flex items-center justify-center">
+          <video id="video" autoplay muted playsinline class="w-full h-full object-cover hidden"></video>
+          <canvas id="snapshotCanvas" class="hidden"></canvas>
+          <div id="camPlaceholder" class="text-center p-6 text-slate-400">
+            <div class="text-4xl mb-2">😊</div>
+            <p class="text-sm font-medium">Kamera belum aktif</p>
+            <p class="text-xs mt-1">Klik "Aktifkan Kamera" untuk memulai verifikasi wajah</p>
+          </div>
+          <div id="scanOverlay" class="hidden absolute inset-0 border-4 border-emerald-400/70 rounded-2xl pointer-events-none flex items-end justify-center pb-4">
+            <span class="px-4 py-1.5 rounded-full bg-black/60 text-white text-xs font-medium backdrop-blur-sm">
+              Posisikan wajah di tengah frame
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-500 mt-10 pb-6">
+      Panitia Pemilihan Ketua RT 09 Desa Wandanpuro • Didukung oleh Google Sheets & Face Recognition
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI — GANTI URL DI BAWAH DENGAN URL WEB APP APPS SCRIPT ANDA
+    // =========================================================================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxa14ydrkT-PxVPYDWf4P4tm8huRDv_1ak_3DDNM0vyvGl7JGCuEdqjLfp7KloT-GhryA/exec";
+
+    const CANDIDATES = [
+      {
+        code: "Calon 1",
+        name: "H. Ahmad Fauzi",
+        vision: "Membangun RT yang guyub, rukun, dan transparan dalam pengelolaan kas.",
+        color: "from-emerald-500 to-teal-600",
+        initial: "01"
+      },
+      {
+        code: "Calon 2",
+        name: "Budi Santoso",
+        vision: "Digitalisasi administrasi warga dan peningkatan keamanan lingkungan 24 jam.",
+        color: "from-blue-500 to-indigo-600",
+        initial: "02"
+      },
+      {
+        code: "Calon 3",
+        name: "Sutrisno",
+        vision: "Fokus pada kebersihan, penghijauan kampung, dan pemberdayaan UMKM warga.",
+        color: "from-amber-500 to-orange-600",
+        initial: "03"
+      }
+    ];
+
+    // Ambang batas kemiripan wajah (semakin kecil = semakin ketat; 0.50 adalah standar optimal)
+    const FACE_MATCH_THRESHOLD = 0.50;
+
+    let selectedCandidate = null;
+    let existingVoters = [];
+    let modelsLoaded = false;
+    let stream = null;
+
+    const video = document.getElementById("video");
+    const camPlaceholder = document.getElementById("camPlaceholder");
+    const scanOverlay = document.getElementById("scanOverlay");
+    const btnStartCam = document.getElementById("btnStartCam");
+    const btnVerifyAndVote = document.getElementById("btnVerifyAndVote");
+    const dbStatus = document.getElementById("dbStatus");
+    const alertBox = document.getElementById("alertBox");
+
+    function showAlert(msg, type = "info") {
+      alertBox.className = "p-4 rounded-2xl text-sm font-medium border";
+      if (type === "error") {
+        alertBox.classList.add("bg-rose-50", "text-rose-700", "border-rose-200");
+      } else if (type === "success") {
+        alertBox.classList.add("bg-emerald-50", "text-emerald-800", "border-emerald-200");
+      } else {
+        alertBox.classList.add("bg-blue-50", "text-blue-700", "border-blue-200");
+      }
+      alertBox.innerHTML = msg;
+      alertBox.classList.remove("hidden");
+    }
+
+    // Render Kartu Calon
+    function renderCandidates() {
+      const container = document.getElementById("candidatesContainer");
+      container.innerHTML = CANDIDATES.map(c => `
+        <button type="button" onclick="selectCandidate('${c.code}')"
+          id="card-${c.code.replace(/\s+/g, '')}"
+          class="candidate-card text-left glass rounded-3xl p-6 border-2 border-transparent transition-all duration-200 hover:shadow-lg focus:outline-none">
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${c.color} text-white font-extrabold text-xl flex items-center justify-center shadow-md">
+              ${c.initial}
+            </div>
+            <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-slate-100 text-slate-600">
+              ${c.code}
+            </span>
+          </div>
+          <h4 class="text-lg font-bold text-slate-900 mb-2">${c.name}</h4>
+          <p class="text-sm text-slate-600 leading-relaxed">${c.vision}</p>
+        </button>
+      `).join("");
+    }
+
+    window.selectCandidate = function(code) {
+      selectedCandidate = CANDIDATES.find(c => c.code === code);
+      document.querySelectorAll(".candidate-card").forEach(el => el.classList.remove("selected"));
+      document.getElementById("card-" + code.replace(/\s+/g, "")).classList.add("selected");
+      document.getElementById("selectedCandidateText").textContent = `${selectedCandidate.code} — ${selectedCandidate.name}`;
+    };
+
+    // Muat Model AI Wajah & Data Pemilih dari Google Sheets
+    async function init() {
+      renderCandidates();
+      try {
+        const MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model";
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        modelsLoaded = true;
+
+        if (SCRIPT_URL.startsWith("http")) {
+          const res = await fetch(SCRIPT_URL);
+          const data = await res.json();
+          if (data.status === "success") {
+            existingVoters = data.voters || [];
+          }
+          dbStatus.className = "text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800";
+          dbStatus.textContent = `● Terhubung (${existingVoters.length} Sudah Memilih)`;
+        } else {
+          dbStatus.className = "text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-100 text-rose-700";
+          dbStatus.textContent = "URL Script Belum Diisi";
+        }
+      } catch (err) {
+        console.error(err);
+        dbStatus.className = "text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-100 text-rose-700";
+        dbStatus.textContent = "Gagal Memuat Model/DB";
+      }
+    }
+
+    // Aktifkan Kamera
+    btnStartCam.addEventListener("click", async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        video.srcObject = stream;
+        video.classList.remove("hidden");
+        camPlaceholder.classList.add("hidden");
+        scanOverlay.classList.remove("hidden");
+        btnVerifyAndVote.disabled = false;
+        btnStartCam.textContent = "📷 Kamera Aktif";
+      } catch (err) {
+        showAlert("Izin kamera ditolak atau kamera tidak ditemukan. Silakan izinkan akses kamera di browser Anda.", "error");
+      }
+    });
+
+    // Hitung Jarak Euclidean antara dua vektor wajah
+    function euclideanDistance(desc1, desc2) {
+      let sum = 0;
+      for (let i = 0; i < desc1.length; i++) {
+        const diff = desc1[i] - desc2[i];
+        sum += diff * diff;
+      }
+      return Math.sqrt(sum);
+    }
+
+    // Ambil foto thumbnail terkompresi agar ringan disimpan di Google Sheets
+    function captureCompressedPhoto() {
+      const canvas = document.getElementById("snapshotCanvas");
+      canvas.width = 160;
+      canvas.height = 120;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.5);
+    }
+
+    // Proses Verifikasi Wajah & Kirim Suara
+    btnVerifyAndVote.addEventListener("click", async () => {
+      const nama = document.getElementById("namaPemilih").value.trim();
+      if (!selectedCandidate) {
+        return showAlert("Silakan pilih salah satu calon Ketua RT terlebih dahulu.", "error");
+      }
+      if (!nama) {
+        return showAlert("Silakan isi Nama Lengkap Anda terlebih dahulu.", "error");
+      }
+      if (!modelsLoaded) {
+        return showAlert("Model pengenalan wajah sedang dimuat, tunggu beberapa detik.", "info");
+      }
+
+      btnVerifyAndVote.disabled = true;
+      btnVerifyAndVote.textContent = "Memindai wajah...";
+      showAlert("Sedang memindai dan mencocokkan wajah dengan database Sudah_pilih...", "info");
+
+      try {
+        const detection = await faceapi
+          .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+          .withFaceLandmarks()
+          .withFaceDescriptor();
+
+        if (!detection) {
+          btnVerifyAndVote.disabled = false;
+          btnVerifyAndVote.textContent = "✅ Verifikasi & Kirim Suara";
+          return showAlert("Wajah tidak terdeteksi! Pastikan wajah menghadap kamera dengan pencahayaan cukup.", "error");
+        }
+
+        const currentDescriptor = Array.from(detection.descriptor);
+
+        // Cocokkan dengan semua wajah di tabel Sudah_pilih
+        for (const voter of existingVoters) {
+          if (voter.descriptor && voter.descriptor.length === currentDescriptor.length) {
+            const distance = euclideanDistance(currentDescriptor, voter.descriptor);
+            if (distance < FACE_MATCH_THRESHOLD) {
+              btnVerifyAndVote.disabled = false;
+              btnVerifyAndVote.textContent = "✅ Verifikasi & Kirim Suara";
+              return showAlert(
+                `⛔ <strong>Wajah Terdeteksi Sudah Memilih!</strong><br/>Data wajah Anda cocok dengan pemilih yang sudah masuk atas nama <strong>${voter.nama}</strong>. Pilihan tidak dapat diteruskan untuk mencegah suara ganda.`,
+                "error"
+              );
+            }
+          }
+        }
+
+        // Ambil foto & kirim ke Google Sheets
+        const fotoBase64 = captureCompressedPhoto();
+        const payload = {
+          nama: nama,
+          pilihan: selectedCandidate.code,
+          foto: fotoBase64,
+          descriptor: currentDescriptor,
+          status: "Terverifikasi & Sudah Memilih"
+        };
+
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        // Tambahkan ke cache lokal
+        existingVoters.push({ nama: nama, descriptor: currentDescriptor });
+        dbStatus.textContent = `● Terhubung (${existingVoters.length} Sudah Memilih)`;
+
+        confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } });
+        showAlert(
+          `🎉 <strong>Terima kasih, ${nama}!</strong><br/>Suara Anda untuk <strong>${selectedCandidate.code} (${selectedCandidate.name})</strong> berhasil diverifikasi dan disimpan di database <code>Sudah_pilih</code>.`,
+          "success"
+        );
+        btnVerifyAndVote.textContent = "Suara Tercatat ✓";
+
+      } catch (err) {
+        console.error(err);
+        showAlert("Terjadi kesalahan saat memproses verifikasi. Silakan coba lagi.", "error");
+        btnVerifyAndVote.disabled = false;
+        btnVerifyAndVote.textContent = "✅ Verifikasi & Kirim Suara";
+      }
+    });
+
+    window.addEventListener("load", init);
+  </script>
+</body>
+</html>
