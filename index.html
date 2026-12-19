@@ -322,17 +322,33 @@
       return [...DEFAULT_CANDIDATES];
     }
 
-    function saveCandidates() {
-      // Rapikan penomoran Calon 1, Calon 2, dst.
-      candidates = candidates.map((c, idx) => ({
-        ...c,
-        code: `Calon ${idx + 1}`,
-        gradient: c.gradient || GRADIENTS[idx % GRADIENTS.length]
-      }));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(candidates));
-      renderCandidates();
-      renderAdminList();
-    }
+    async function saveCandidates() {
+	  candidates = candidates.map((c, idx) => ({
+		...c,
+		code: `Calon ${idx + 1}`,
+		gradient: c.gradient || GRADIENTS[idx % GRADIENTS.length]
+	  }));
+	  localStorage.setItem(STORAGE_KEY, JSON.stringify(candidates));
+	  renderCandidates();
+	  renderAdminList();
+
+	  // Sinkronkan ke tab Kandidat di Google Sheets
+	  if (SCRIPT_URL.startsWith("http")) {
+		try {
+		  await fetch(SCRIPT_URL, {
+			method: "POST",
+			mode: "no-cors",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+			  action: "save_candidates",
+			  candidates: candidates
+			})
+		  });
+		} catch (err) {
+		  console.error("Gagal sinkron kandidat ke Sheets:", err);
+		}
+	  }
+	}
 
     function showAlert(msg, type = "info") {
       alertBox.className = "p-4 rounded-2xl text-sm font-medium border";
@@ -474,7 +490,20 @@
         if (SCRIPT_URL.startsWith("http")) {
           const res = await fetch(SCRIPT_URL);
           const data = await res.json();
-          if (data.status === "success") existingVoters = data.voters || [];
+
+			if (data.status === "success") {
+			  existingVoters = data.voters || [];
+			  if (Array.isArray(data.candidates) && data.candidates.length > 0) {
+				candidates = data.candidates.map((c, idx) => ({
+				  ...c,
+				  gradient: GRADIENTS[idx % GRADIENTS.length]
+				}));
+				localStorage.setItem(STORAGE_KEY, JSON.stringify(candidates));
+				renderCandidates();
+			  }
+			}
+
+         
           dbStatus.className = "text-[11px] sm:text-xs font-semibold px-3 py-1.5 rounded-full bg-teal-500/15 text-teal-900 border border-teal-400/40 whitespace-nowrap";
           dbStatus.textContent = `● Live DB (${existingVoters.length} Suara)`;
         } else {
