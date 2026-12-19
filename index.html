@@ -368,7 +368,26 @@
           descriptor: currentDescriptor,
           status: "Terverifikasi & Sudah Memilih"
         };
+		
+		const geo = await getGeoLocation();
+if (geo.error) {
+  btnVerifyAndVote.disabled = false;
+  btnVerifyAndVote.textContent = "✨ Cek Wajah & Kirim";
+  return showAlert(
+    `📍 <strong>Lokasi GPS Diperlukan!</strong> Aktifkan izin lokasi agar titik koordinat tersimpan (${geo.error}).`,
+    "error"
+  );
+}
 
+const payload = {
+  nama,
+  pilihan: selectedCandidate.code,
+  foto: captureCompressedPhoto(),
+  descriptor: currentDescriptor,
+  status: "Terverifikasi & Sudah Memilih",
+  latitude: geo.latitude,
+  longitude: geo.longitude
+};
         await fetch(SCRIPT_URL, {
           method: "POST",
           mode: "no-cors",
@@ -401,7 +420,5 @@
 
     window.addEventListener("load", init);
   </script>
-
 </body>
-
 </html>
