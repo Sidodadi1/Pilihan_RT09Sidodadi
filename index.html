@@ -368,28 +368,28 @@
 
         const currentDescriptor = Array.from(detection.descriptor);
 
-        for (const voter of existingVoters) {
-          if (voter.descriptor && voter.descriptor.length === currentDescriptor.length) {
-            if (euclideanDistance(currentDescriptor, voter.descriptor) < FACE_MATCH_THRESHOLD) {
-              btnVerifyAndVote.disabled = false;
-              btnVerifyAndVote.textContent = "✨ Cek Wajah, GPS & Kirim";
-              return showAlert(
-                `⛔ <strong>Duplikat Terdeteksi!</strong> Wajah ini sudah tercatat memilih atas nama <strong>${voter.nama}</strong>. Suara ganda otomatis ditolak.`,
-                "error"
-              );
-            }
-          }
-        }
+        let minDist = Infinity;
+let matchedVoter = null;
 
-        const geo = await getGeoLocation();
-        if (geo.error) {
-          btnVerifyAndVote.disabled = false;
-          btnVerifyAndVote.textContent = "✨ Cek Wajah, GPS & Kirim";
-          return showAlert(
-            `📍 <strong>Lokasi GPS Diperlukan!</strong> Aktifkan izin lokasi agar titik koordinat tersimpan (${geo.error}).`,
-            "error"
-          );
-        }
+for (const voter of existingVoters) {
+  if (Array.isArray(voter.descriptor) && voter.descriptor.length === currentDescriptor.length) {
+    const dist = euclideanDistance(currentDescriptor, voter.descriptor);
+    if (dist < minDist) {
+      minDist = dist;
+      matchedVoter = voter;
+    }
+  }
+}
+console.log("Jarak wajah terdekat:", minDist, "Nama:", matchedVoter?.nama);
+
+if (matchedVoter && minDist < 0.60) {
+  btnVerifyAndVote.disabled = false;
+  btnVerifyAndVote.textContent = "✨ Cek Wajah, GPS & Kirim";
+  return showAlert(
+    `⛔ <strong>Duplikat Terdeteksi!</strong> Cocok dengan <strong>${matchedVoter.nama}</strong> (jarak: ${minDist.toFixed(2)}).`,
+    "error"
+  );
+}
 
         const payload = {
           nama,
