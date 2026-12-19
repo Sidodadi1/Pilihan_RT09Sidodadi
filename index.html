@@ -50,7 +50,8 @@
       box-shadow: 0 20px 35px -12px rgba(217, 119, 6, 0.28), 0 0 0 3px rgba(251, 191, 36, 0.35);
       transform: translateY(-4px);
     }
-    video, canvas { transform: scaleX(-1); }
+    #video, canvas { transform: scaleX(1); }
+	video { transform: scaleX(-1); }
     @keyframes scanLine {
       0%, 100% { top: 10%; opacity: 0.4; }
       50% { top: 86%; opacity: 1; }
@@ -556,37 +557,63 @@
       }
     }
 
-    async function refreshQuickCountFromSheets() {
-      if (!SCRIPT_URL.startsWith("http")) {
-        renderQuickCount();
-        return;
+    function normalizeChoiceKey(raw) {
+  const s = String(raw || "").trim();
+  const low = s.toLowerCase();
+  if (low.includes("tidak memilih") || low.includes("golput")) return "Tidak Memilih";
+  const match = candidates.find(c =>
+    c.code.toLowerCase() === low || c.name.toLowerCase() === low
+  );
+  return match ? match.code : s;
+}
+
+async function refreshQuickCountFromSheets() {
+  if (!SCRIPT_URL.startsWith("http")) {
+    renderQuickCount();
+    return;
+  }
+  try {
+    const res = await fetch(SCRIPT_URL + "?t=" + Date.now(), { cache: "no-store" });
+    const data = await res.json();
+    if (data.status === "success") {
+      existingVoters = data.voters || [];
+
+      if (Array.isArray(data.candidates) && data.candidates.length > 0) {
+        candidates = data.candidates.map((c, idx) => ({
+          ...c,
+          gradient: GRADIENTS[idx % GRADIENTS.length]
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(candidates));
+        renderCandidates();
       }
-      try {
-        const res = await fetch(SCRIPT_URL + "?t=" + Date.now());
-        const data = await res.json();
-        if (data.status === "success") {
-          existingVoters = data.voters || [];
-          liveTallies = data.tallies || {};
-          totalVotesCount = Number(data.total || 0);
-          if (Array.isArray(data.candidates) && data.candidates.length > 0) {
-            candidates = data.candidates.map((c, idx) => ({
-              ...c,
-              gradient: GRADIENTS[idx % GRADIENTS.length]
-            }));
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(candidates));
-            renderCandidates();
-          }
-          renderQuickCount();
-          dbStatus.className = "text-[11px] sm:text-xs font-semibold px-3 py-1.5 rounded-full bg-teal-500/15 text-teal-900 border border-teal-400/40 whitespace-nowrap";
-          dbStatus.textContent = `● Live DB (${totalVotesCount} Suara)`;
-          const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          const syncEl = document.getElementById("lastSyncText");
-          if (syncEl) syncEl.textContent = `Update ${now}`;
-        }
-      } catch (err) {
-        console.error("Gagal refresh quick count:", err);
+
+      const rawTallies = data.tallies || {};
+      const normalized = {};
+      let sum = 0;
+      for (const [k, v] of Object.entries(rawTallies)) {
+        const key = normalizeChoiceKey(k);
+        const num = Number(v || 0);
+        normalized[key] = (normalized[key] || 0) + num;
+        sum += num;
       }
+
+      liveTallies = normalized;
+      totalVotesCount = sum;
+      renderQuickCount();
+
+      dbStatus.className = "text-[11px] sm:text-xs font-semibold px-3 py-1.5 rounded-full bg-teal-500/15 text-teal-900 border border-teal-400/40 whitespace-nowrap";
+      dbStatus.textContent = `● Live DB (${totalVotesCount} Suara)`;
+
+      const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const syncEl = document.getElementById("lastSyncText");
+      if (syncEl) syncEl.textContent = `Update ${now}`;
     }
+  } catch (err) {
+    console.error("Gagal refresh quick count:", err);
+    const syncEl = document.getElementById("lastSyncText");
+    if (syncEl) syncEl.textContent = "Gagal sync (cek akses Web App)";
+  }
+}
 
     // ==================== ADMIN PANEL ====================
     const adminModal = document.getElementById("adminModal");
