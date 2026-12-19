@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EE-Voting RT 09 Wandanpuro — Tosca Edition</title>
+  <title>E-Voting RT 09 Wandanpuro — Tosca Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -370,24 +370,25 @@
         };
 		
 		const geo = await getGeoLocation();
-if (geo.error) {
-  btnVerifyAndVote.disabled = false;
-  btnVerifyAndVote.textContent = "✨ Cek Wajah & Kirim";
-  return showAlert(
-    `📍 <strong>Lokasi GPS Diperlukan!</strong> Aktifkan izin lokasi agar titik koordinat tersimpan (${geo.error}).`,
-    "error"
-  );
-}
+		if (geo.error) {
+		  btnVerifyAndVote.disabled = false;
+		  btnVerifyAndVote.textContent = "✨ Cek Wajah & Kirim";
+		  return showAlert(
+			`📍 <strong>Lokasi GPS Diperlukan!</strong> Aktifkan izin lokasi agar titik koordinat tersimpan (${geo.error}).`,
+			"error"
+		  );
+		}
 
-const payload = {
-  nama,
-  pilihan: selectedCandidate.code,
-  foto: captureCompressedPhoto(),
-  descriptor: currentDescriptor,
-  status: "Terverifikasi & Sudah Memilih",
-  latitude: geo.latitude,
-  longitude: geo.longitude
-};
+		const payload = {
+		  nama,
+		  pilihan: selectedCandidate.code,
+		  foto: captureCompressedPhoto(),
+		  descriptor: currentDescriptor,
+		  status: "Terverifikasi & Sudah Memilih",
+		  latitude: geo.latitude,
+		  longitude: geo.longitude
+		};
+
         await fetch(SCRIPT_URL, {
           method: "POST",
           mode: "no-cors",
