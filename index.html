@@ -19,7 +19,6 @@
       background: radial-gradient(circle at top left, #ccfbf1 0%, #f0fdfa 35%, #eef2ff 75%, #ffffff 100%);
     }
     video { transform: scaleX(-1); }
-    canvas#overlay { transform: scaleX(-1); }
   </style>
 </head>
 <body class="gradient-bg min-h-screen text-slate-800">
@@ -36,6 +35,7 @@
           <p class="text-xs text-teal-700 font-medium">Desa Wandanpuro • E-Voting Resmi</p>
         </div>
       </div>
+
       <div class="flex items-center gap-2">
         <button onclick="switchTab('vote')" id="tab-vote" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-teal-600 text-white shadow-sm">
           Pilih
@@ -43,7 +43,11 @@
         <button onclick="switchTab('results')" id="tab-results" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-teal-50">
           Hasil Live
         </button>
-        <button onclick="switchTab('admin')" id="tab-admin" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-teal-50">
+        <!-- Tombol Admin tersembunyi (hanya ikon kunci kecil, buka panel setelah PIN valid) -->
+        <button onclick="openAdminLogin()" id="btn-admin-lock" title="Akses Admin" class="px-2.5 py-2 rounded-xl text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          🔒
+        </button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800 text-white shadow-sm">
           Admin
         </button>
       </div>
@@ -52,8 +56,6 @@
 
   <!-- Main Content -->
   <main class="max-w-6xl mx-auto px-4 py-8">
-
-    <!-- Status Banner -->
     <div id="global-alert" class="hidden mb-6 p-4 rounded-2xl text-sm font-medium shadow-sm flex items-center justify-between"></div>
 
     <!-- SECTION: VOTING -->
@@ -61,29 +63,26 @@
       <div class="text-center max-w-2xl mx-auto space-y-2">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
           <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          Sistem Verifikasi Wajah Aktif
+          Sistem Verifikasi Wajah Anti-Duplikat
         </span>
         <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
           Gunakan Hak Pilih Anda untuk RT 09 Lebih Baik
         </h2>
         <p class="text-slate-600 text-sm sm:text-base">
-          Pilih calon ketua RT pilihan Anda atau opsi Tidak Memilih. Setiap warga hanya dapat memberikan <strong>1 suara</strong> yang diverifikasi dengan kamera wajah.
+          Setiap warga hanya dapat memberikan <strong>1 suara</strong> yang diverifikasi dengan kamera wajah.
         </p>
       </div>
 
-      <!-- Loading Candidates -->
       <div id="candidates-loading" class="text-center py-12 text-slate-500 text-sm">
         Memuat daftar calon dari database Google Spreadsheet...
       </div>
 
-      <!-- Candidate Cards -->
       <div id="candidates-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden"></div>
 
-      <!-- Abstain Option Card -->
       <div class="glass rounded-3xl p-6 shadow-sm border border-amber-200/80 bg-amber-50/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h3 class="font-bold text-slate-900 text-lg">Opsi: Tidak Memilih (Abstain)</h3>
-          <p class="text-sm text-slate-600">Jika Anda memilih opsi ini, Anda wajib mengisi alasan secara singkat sebelum melanjutkan verifikasi wajah.</p>
+          <p class="text-sm text-slate-600">Wajib mengisi alasan sebelum melanjutkan verifikasi wajah.</p>
         </div>
         <button onclick="openVoteModal('TIDAK_MEMILIH', 'Tidak Memilih')" class="shrink-0 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition">
           Pilih Tidak Memilih
@@ -91,7 +90,7 @@
       </div>
     </section>
 
-    <!-- SECTION: REAL-TIME RESULTS -->
+    <!-- SECTION: RESULTS -->
     <section id="section-results" class="hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -103,7 +102,6 @@
         </button>
       </div>
 
-      <!-- Summary Stats -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="glass rounded-2xl p-5 shadow-sm">
           <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Suara Masuk</p>
@@ -119,47 +117,39 @@
         </div>
       </div>
 
-      <!-- Charts Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 glass rounded-3xl p-6 shadow-sm">
           <h3 class="font-bold text-slate-800 mb-4">Perolehan Suara</h3>
-          <div class="h-72">
-            <canvas id="barChart"></canvas>
-          </div>
+          <div class="h-72"><canvas id="barChart"></canvas></div>
         </div>
         <div class="glass rounded-3xl p-6 shadow-sm flex flex-col items-center justify-center">
           <h3 class="font-bold text-slate-800 mb-4 self-start">Persentase Suara</h3>
-          <div class="h-64 w-full flex items-center justify-center">
-            <canvas id="doughnutChart"></canvas>
-          </div>
+          <div class="h-64 w-full flex items-center justify-center"><canvas id="doughnutChart"></canvas></div>
         </div>
       </div>
 
-      <!-- Progress Bars Detail -->
       <div id="results-detail-list" class="glass rounded-3xl p-6 shadow-sm space-y-4"></div>
 
-      <!-- Reasons for Tidak Memilih -->
       <div class="glass rounded-3xl p-6 shadow-sm">
         <h3 class="font-bold text-slate-800 mb-3">Catatan Alasan Tidak Memilih</h3>
-        <div id="abstain-reasons-list" class="space-y-2 text-sm text-slate-600">
-          <p class="text-slate-400 italic">Belum ada data.</p>
-        </div>
+        <div id="abstain-reasons-list" class="space-y-2 text-sm text-slate-600"></div>
       </div>
     </section>
 
-    <!-- SECTION: ADMIN -->
+    <!-- SECTION: ADMIN (Hanya bisa diakses setelah PIN valid) -->
     <section id="section-admin" class="hidden space-y-6 max-w-3xl mx-auto">
       <div class="glass rounded-3xl p-6 shadow-sm space-y-4">
-        <h2 class="text-2xl font-extrabold text-slate-900">Panel Admin RT 09</h2>
-        <p class="text-sm text-slate-600">Tambah atau hapus kandidat calon Ketua RT secara fleksibel. Gunakan PIN Admin (default: <code>092026</code>).</p>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">PIN Admin</label>
-          <input id="admin-pin" type="password" placeholder="Masukkan PIN Admin" class="w-full sm:w-64 px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-teal-500 outline-none text-sm" />
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Panel Admin RT 09</h2>
+            <p class="text-sm text-slate-600">Kelola daftar kandidat calon Ketua RT.</p>
+          </div>
+          <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">
+            Keluar Admin
+          </button>
         </div>
 
         <hr class="border-slate-200/70" />
-
         <h3 class="font-bold text-slate-800">Tambah Kandidat Baru</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -191,6 +181,21 @@
     </section>
   </main>
 
+  <!-- MODAL: LOGIN PIN ADMIN -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Verifikasi PIN Admin</h3>
+        <button onclick="closeAdminLogin()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">Masukkan PIN Admin untuk membuka panel pengelolaan kandidat.</p>
+      <input id="admin-login-pin" type="password" placeholder="Masukkan PIN Admin" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-teal-500" />
+      <button onclick="verifyAdminPin()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm">
+        Masuk Panel Admin
+      </button>
+    </div>
+  </div>
+
   <!-- MODAL: VERIFIKASI WAJAH & VOTING -->
   <div id="vote-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[95vh] overflow-y-auto">
@@ -207,38 +212,33 @@
         <input id="voter-name" type="text" placeholder="Contoh: Warga RT 09" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-teal-500" />
       </div>
 
-      <!-- Reason input (only shown if Tidak Memilih) -->
       <div id="abstain-reason-box" class="hidden">
         <label class="block text-xs font-semibold text-amber-700 mb-1">Alasan Tidak Memilih (Wajib diisi)*</label>
         <textarea id="abstain-reason" rows="2" placeholder="Tuliskan alasan Anda tidak memilih..." class="w-full px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50/40 text-sm outline-none focus:ring-2 focus:ring-amber-500"></textarea>
       </div>
 
-      <!-- Webcam Container -->
       <div class="space-y-2">
         <label class="block text-xs font-semibold text-slate-600">Verifikasi Wajah Anti-Duplikat</label>
         <div class="relative rounded-2xl overflow-hidden bg-slate-900 aspect-video flex items-center justify-center">
           <video id="webcam" autoplay muted playsinline class="w-full h-full object-cover"></video>
-          <canvas id="overlay" class="absolute inset-0 w-full h-full"></canvas>
-          <div id="cam-status" class="absolute bottom-2 left-2 right-2 bg-slate-900/75 text-white text-xs py-1.5 px-3 rounded-lg text-center">
+          <div id="cam-status" class="absolute bottom-2 left-2 right-2 bg-slate-900/80 text-white text-xs py-1.5 px-3 rounded-lg text-center">
             Menyiapkan model deteksi wajah...
           </div>
         </div>
       </div>
 
       <button id="btn-submit-vote" onclick="submitVoteWithFace()" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md transition disabled:opacity-50" disabled>
-        Pindai Wajah & Kirim Suara
+        Pindai Wajah (3 Frame) & Kirim Suara
       </button>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // GANTI URL DI BAWAH INI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA (/exec)
-    // =========================================================================
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwpUNV79-G24IIC3N4rirSYKJJLD8VwdhKmZARfP2McX-vBb1MTXW7uRabYZXeejgq-fg/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxQB9HIDjGNhv1ECgFGX92CrvMKt-_-y8C0fSvX5lIevN4BVx4uwY17ZbJm0y8-qlaqBQ/exec';
 
     let appData = { candidates: [], results: { counts: {}, totalVotes: 0, abstainCount: 0, abstainReasons: [] }, votersCount: 0, descriptors: [] };
     let selectedChoice = { id: '', nama: '' };
+    let verifiedAdminPin = '';
     let modelsLoaded = false;
     let webcamStream = null;
     let barChartInstance = null;
@@ -256,35 +256,73 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    async function postApi(payload) {
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function openAdminLogin() {
+      document.getElementById('admin-login-pin').value = '';
+      document.getElementById('admin-login-modal').classList.remove('hidden');
+    }
+
+    function closeAdminLogin() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    }
+
+    async function verifyAdminPin() {
+      const pin = document.getElementById('admin-login-pin').value.trim();
+      if (!pin) return;
+      const json = await postApi({ action: 'verify_admin', pin });
+      if (json.status === 'ok') {
+        verifiedAdminPin = pin;
+        closeAdminLogin();
+        document.getElementById('btn-admin-lock').classList.add('hidden');
+        document.getElementById('tab-admin').classList.remove('hidden');
+        switchTab('admin');
+        showAlert('Akses Admin berhasil dibuka.', 'success');
+      } else {
+        showAlert(json.message || 'PIN Admin salah!', 'error');
+      }
+    }
+
+    function logoutAdmin() {
+      verifiedAdminPin = '';
+      document.getElementById('tab-admin').classList.add('hidden');
+      document.getElementById('btn-admin-lock').classList.remove('hidden');
+      switchTab('vote');
+    }
+
     function switchTab(tab) {
+      if (tab === 'admin' && !verifiedAdminPin) {
+        openAdminLogin();
+        return;
+      }
       ['vote', 'results', 'admin'].forEach(t => {
         document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
-        if (t === tab) {
-          btn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-teal-600 text-white shadow-sm';
-        } else {
-          btn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-teal-50';
+        if (btn && !btn.classList.contains('hidden')) {
+          btn.className = t === tab
+            ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-teal-600 text-white shadow-sm'
+            : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-teal-50';
         }
       });
       if (tab === 'results') renderCharts();
     }
 
     async function loadData() {
-      if (SCRIPT_URL.startsWith('GANTI_')) {
-        showAlert('Harap masukkan URL Web App Google Apps Script pada variabel SCRIPT_URL di dalam file index.html.', 'warning');
-        return;
-      }
-      try {
-        const res = await fetch(SCRIPT_URL);
-        const json = await res.json();
-        if (json.status === 'ok') {
-          appData = json;
-          renderCandidates();
-          renderResults();
-          renderAdminList();
-        }
-      } catch (e) {
-        showAlert('Gagal memuat data dari Google Spreadsheet. Pastikan URL Web App benar dan akses diset ke "Anyone".', 'error');
+      if (SCRIPT_URL.startsWith('GANTI_')) return;
+      const res = await fetch(`${SCRIPT_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      const json = await res.json();
+      if (json.status === 'ok') {
+        appData = json;
+        renderCandidates();
+        renderResults();
+        renderAdminList();
       }
     }
 
@@ -296,9 +334,7 @@
         <div class="glass rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition duration-300 flex flex-col border border-white">
           <div class="relative h-52 bg-slate-100">
             <img src="${c.foto_url}" alt="${c.nama}" class="w-full h-full object-cover" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(c.nama)}&background=0d9488&color=fff&size=256'">
-            <div class="absolute top-3 left-3 w-10 h-10 rounded-xl bg-white/95 text-teal-700 font-extrabold text-lg flex items-center justify-center shadow">
-              ${c.nomor_urut}
-            </div>
+            <div class="absolute top-3 left-3 w-10 h-10 rounded-xl bg-white/95 text-teal-700 font-extrabold text-lg flex items-center justify-center shadow">${c.nomor_urut}</div>
           </div>
           <div class="p-5 flex-1 flex flex-col">
             <h3 class="font-extrabold text-slate-900 text-lg">${c.nama}</h3>
@@ -339,19 +375,11 @@
       }).join('');
 
       const rList = document.getElementById('abstain-reasons-list');
-      if (appData.results.abstainReasons.length === 0) {
-        rList.innerHTML = '<p class="text-slate-400 italic">Belum ada catatan alasan tidak memilih.</p>';
-      } else {
-        rList.innerHTML = appData.results.abstainReasons.map(r => `
-          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-100 text-slate-700">
-            "${r.alasan}"
-          </div>
-        `).join('');
-      }
+      rList.innerHTML = appData.results.abstainReasons.length === 0
+        ? '<p class="text-slate-400 italic">Belum ada catatan alasan tidak memilih.</p>'
+        : appData.results.abstainReasons.map(r => `<div class="p-3 rounded-xl bg-amber-50/70 border border-amber-100 text-slate-700">"${r.alasan}"</div>`).join('');
 
-      if (!document.getElementById('section-results').classList.contains('hidden')) {
-        renderCharts();
-      }
+      if (!document.getElementById('section-results').classList.contains('hidden')) renderCharts();
     }
 
     function renderCharts() {
@@ -376,10 +404,6 @@
 
     function renderAdminList() {
       const container = document.getElementById('admin-candidates-list');
-      if (appData.candidates.length === 0) {
-        container.innerHTML = '<p class="text-sm text-slate-400">Belum ada kandidat aktif.</p>';
-        return;
-      }
       container.innerHTML = appData.candidates.map(c => `
         <div class="flex items-center justify-between gap-4 p-3 rounded-2xl bg-slate-50 border border-slate-200">
           <div class="flex items-center gap-3">
@@ -389,30 +413,18 @@
               <p class="text-xs text-slate-500">${c.visi_misi}</p>
             </div>
           </div>
-          <button onclick="deleteCandidate('${c.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">
-            Hapus
-          </button>
+          <button onclick="deleteCandidate('${c.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">Hapus</button>
         </div>
       `).join('');
     }
 
     async function addCandidate() {
-      const pin = document.getElementById('admin-pin').value;
       const nomor_urut = document.getElementById('cand-num').value;
       const nama = document.getElementById('cand-name').value.trim();
       const visi_misi = document.getElementById('cand-visi').value.trim();
       const foto_url = document.getElementById('cand-foto').value.trim();
-
-      if (!pin || !nomor_urut || !nama) {
-        showAlert('PIN Admin, Nomor Urut, dan Nama wajib diisi.', 'warning');
-        return;
-      }
-
-      const res = await fetch(SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'add_candidate', pin, nomor_urut, nama, visi_misi, foto_url })
-      });
-      const json = await res.json();
+      if (!nomor_urut || !nama) { showAlert('Nomor Urut dan Nama wajib diisi.', 'warning'); return; }
+      const json = await postApi({ action: 'add_candidate', pin: verifiedAdminPin, nomor_urut, nama, visi_misi, foto_url });
       showAlert(json.message, json.status === 'ok' ? 'success' : 'error');
       if (json.status === 'ok') {
         document.getElementById('cand-num').value = '';
@@ -424,19 +436,17 @@
     }
 
     async function deleteCandidate(id) {
-      const pin = document.getElementById('admin-pin').value;
-      if (!pin) { showAlert('Masukkan PIN Admin terlebih dahulu di kolom atas.', 'warning'); return; }
       if (!confirm('Yakin ingin menghapus kandidat ini?')) return;
-      const res = await fetch(SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'delete_candidate', pin, id })
-      });
-      const json = await res.json();
+      const json = await postApi({ action: 'delete_candidate', pin: verifiedAdminPin, id });
       showAlert(json.message, json.status === 'ok' ? 'success' : 'error');
       if (json.status === 'ok') loadData();
     }
 
-    // --- FACE RECOGNITION LOGIC ---
+    function normalizeL2(vec) {
+      const norm = Math.sqrt(vec.reduce((s, v) => s + v * v, 0)) || 1;
+      return vec.map(v => v / norm);
+    }
+
     async function loadFaceModels() {
       if (modelsLoaded) return;
       const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
@@ -458,16 +468,16 @@
       const statusEl = document.getElementById('cam-status');
       const btn = document.getElementById('btn-submit-vote');
       btn.disabled = true;
-      statusEl.textContent = 'Menyiapkan kamera & model AI wajah...';
+      statusEl.textContent = 'Menyiapkan kamera & sinkronisasi data wajah...';
 
       try {
-        await loadFaceModels();
+        await Promise.all([loadFaceModels(), loadData()]);
         webcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
         document.getElementById('webcam').srcObject = webcamStream;
-        statusEl.textContent = 'Posisikan wajah Anda menghadap kamera, lalu klik tombol di bawah.';
+        statusEl.textContent = 'Posisikan wajah menghadap kamera, lalu klik tombol di bawah.';
         btn.disabled = false;
       } catch (err) {
-        statusEl.textContent = 'Tidak dapat mengakses kamera. Izinkan akses kamera di browser Anda.';
+        statusEl.textContent = 'Gagal mengakses kamera. Izinkan akses kamera di browser.';
       }
     }
 
@@ -490,55 +500,60 @@
       }
 
       btn.disabled = true;
-      statusEl.textContent = 'Memindai wajah & mencocokkan database...';
+      statusEl.textContent = 'Mengambil 3 frame wajah untuk akurasi tinggi...';
 
       const video = document.getElementById('webcam');
-      const detection = await faceapi
-        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
-        .withFaceLandmarks()
-        .withFaceDescriptor();
+      const samples = [];
+      for (let i = 0; i < 3; i++) {
+        const det = await faceapi
+          .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+          .withFaceLandmarks()
+          .withFaceDescriptor();
+        if (det) samples.push(Array.from(det.descriptor));
+        await new Promise(r => setTimeout(r, 250));
+      }
 
-      if (!detection) {
-        statusEl.textContent = 'Wajah tidak terdeteksi! Pastikan pencahayaan cukup dan wajah menghadap kamera.';
+      if (samples.length === 0) {
+        statusEl.textContent = 'Wajah tidak terdeteksi! Perbaiki pencahayaan dan posisi wajah.';
         btn.disabled = false;
         return;
       }
 
-      // Ambil snapshot kecil terkompresi
+      // Rata-rata descriptor + normalisasi L2
+      const avg = new Array(128).fill(0);
+      samples.forEach(s => s.forEach((v, idx) => avg[idx] += v / samples.length));
+      const descriptorArr = normalizeL2(avg);
+
+      // Refresh data terbaru dari sheet Sudah_pilih sebelum cek
+      await loadData();
+
+      const THRESHOLD = 0.60;
+      for (const v of appData.descriptors) {
+        const dist = faceapi.euclideanDistance(descriptorArr, normalizeL2(v.descriptor));
+        if (dist < THRESHOLD) {
+          closeVoteModal();
+          showAlert(`Ditolak: Wajah sudah terdaftar di tabel Sudah_pilih (jarak ${dist.toFixed(2)}).`, 'error');
+          return;
+        }
+      }
+
       const snapCanvas = document.createElement('canvas');
       snapCanvas.width = 160;
       snapCanvas.height = 120;
       snapCanvas.getContext('2d').drawImage(video, 0, 0, 160, 120);
       const snapshot = snapCanvas.toDataURL('image/jpeg', 0.45);
 
-      const descriptorArr = Array.from(detection.descriptor);
-
-      // Pengecekan awal di sisi klien
-      const THRESHOLD = 0.48;
-      for (const v of appData.descriptors) {
-        const dist = faceapi.euclideanDistance(descriptorArr, v.descriptor);
-        if (dist < THRESHOLD) {
-          closeVoteModal();
-          showAlert('Ditolak: Wajah Anda terdeteksi sudah pernah melakukan pemilihan sebelumnya!', 'error');
-          return;
-        }
-      }
-
-      statusEl.textContent = 'Wajah unik terverifikasi! Menyimpan suara...';
+      statusEl.textContent = 'Memverifikasi & menyimpan suara ke Google Spreadsheet...';
       try {
-        const res = await fetch(SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'vote',
-            kandidat_id: selectedChoice.id,
-            pilihan_nama: selectedChoice.nama,
-            alasan,
-            nama_pemilih: document.getElementById('voter-name').value.trim() || 'Warga RT 09',
-            descriptor: descriptorArr,
-            snapshot
-          })
+        const json = await postApi({
+          action: 'vote',
+          kandidat_id: selectedChoice.id,
+          pilihan_nama: selectedChoice.nama,
+          alasan,
+          nama_pemilih: document.getElementById('voter-name').value.trim() || 'Warga RT 09',
+          descriptor: descriptorArr,
+          snapshot
         });
-        const json = await res.json();
         closeVoteModal();
         showAlert(json.message, json.status === 'ok' ? 'success' : 'error');
         if (json.status === 'ok') {
@@ -546,17 +561,14 @@
           switchTab('results');
         }
       } catch (e) {
-        statusEl.textContent = 'Terjadi kesalahan koneksi saat menyimpan suara.';
+        statusEl.textContent = 'Gagal mengirim suara. Periksa koneksi internet.';
         btn.disabled = false;
       }
     }
 
-    // Inisialisasi & Auto-Refresh Real-Time tiap 15 detik
     loadData();
     setInterval(() => {
-      if (!document.getElementById('section-results').classList.contains('hidden')) {
-        loadData();
-      }
+      if (!document.getElementById('section-results').classList.contains('hidden')) loadData();
     }, 15000);
   </script>
 </body>
